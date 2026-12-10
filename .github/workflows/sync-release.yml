@@ -43,9 +43,9 @@ name: Sync release metadata
 # download page can display a checksum that describes the exact asset it links
 # to. It is optional: older builds predate it, and their entries stay valid.
 #
-# `artifact` is the human release title (`Veltis 26.3 pre-alpha 3077e84.jar`).
+# `artifact` is the human release title (`Veltis 26.4 pre-alpha 3077e84.jar`).
 # GitHub normalizes every uploaded asset name, folding the spaces to dots, so the
-# stored/downloaded file is `assetName` (`Veltis.26.3.pre-alpha.3077e84.jar`).
+# stored/downloaded file is `assetName` (`Veltis.26.4.pre-alpha.3077e84.jar`).
 # Both are carried, and both are checked against each other and against the
 # download URL.
 on:

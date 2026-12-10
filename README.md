@@ -129,7 +129,7 @@ export const siteConfig = {
   url: 'https://www.veltismc.org',
   github: 'https://github.com/VeltisMC/Veltis',
   discord: 'https://discord.com/invite/239MkjVmZw',
-  defaultMinecraftVersion: '26.3',
+  defaultMinecraftVersion: '26.4',
   javaRequirement: 'Java 25+',
   ...
 }

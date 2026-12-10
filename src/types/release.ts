@@ -25,7 +25,7 @@ export interface BuildInfo {
   commitMessage: string
   downloadUrl: string
   /**
-   * The published filename, e.g. `Veltis 26.3 stable a1b2c3d.jar`. This is the
+   * The published filename, e.g. `Veltis 26.4 stable a1b2c3d.jar`. This is the
    * human name the release is titled with.
    */
   artifact: string
@@ -71,7 +71,7 @@ export interface GitHubRelease {
  * One build's publication metadata, exactly as the Veltis repository's CI
  * dispatches it and as this site stores it at `/releases/<channel>.json`.
  *
- * `artifact` is the human release title (`Veltis 26.3 pre-alpha 3077e84.jar`);
+ * `artifact` is the human release title (`Veltis 26.4 pre-alpha 3077e84.jar`);
  * `distributionArtifact` is the constant local name (`veltis.jar`) the build
  * produced before CI renamed it; `assetName` is the name GitHub actually stores
  * the asset under. All three are different facts about the same build.

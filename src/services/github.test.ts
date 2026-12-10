@@ -14,15 +14,15 @@ const stableFile = {
   latest: {
     channel: 'stable',
     version: '1.0.0-SNAPSHOT',
-    minecraftVersion: '26.3',
+    minecraftVersion: '26.4',
     commit: '3077e845f1cc04d4d7c9466406b4d76f3df12810',
     shortCommit: '3077e84',
-    artifact: 'Veltis 26.3 stable 3077e84.jar',
-    assetName: 'Veltis.26.3.stable.3077e84.jar',
+    artifact: 'Veltis 26.4 stable 3077e84.jar',
+    assetName: 'Veltis.26.4.stable.3077e84.jar',
     distributionArtifact: 'veltis.jar',
     downloadUrl:
-      'https://github.com/VeltisMC/Veltis/releases/download/veltis-stable-26.3-3077e84/Veltis.26.3.stable.3077e84.jar',
-    releaseUrl: 'https://github.com/VeltisMC/Veltis/releases/tag/veltis-stable-26.3-3077e84',
+      'https://github.com/VeltisMC/Veltis/releases/download/veltis-stable-26.4-3077e84/Veltis.26.4.stable.3077e84.jar',
+    releaseUrl: 'https://github.com/VeltisMC/Veltis/releases/tag/veltis-stable-26.4-3077e84',
     publishedAt: '2026-10-10T12:00:00Z',
     size: 100,
     minimumJavaVersion: 25,
@@ -45,13 +45,13 @@ describe('fetchReleases metadata path', () => {
       }),
     )
     const result = await fetchReleases()
-    const builds = result.versions['26.3']?.builds ?? []
+    const builds = result.versions['26.4']?.builds ?? []
     expect(builds).toHaveLength(1)
-    expect(builds[0].artifact).toBe('Veltis 26.3 stable 3077e84.jar')
+    expect(builds[0].artifact).toBe('Veltis 26.4 stable 3077e84.jar')
     expect(builds[0].artifact).not.toContain('.stable.')
     expect(builds[0].channel).toBe('stable')
     expect(builds[0].sha256).toBe('a'.repeat(64))
-    expect(result.versions['26.3']?.latestRelease?.commitHash).toBe('3077e84')
+    expect(result.versions['26.4']?.latestRelease?.commitHash).toBe('3077e84')
   })
 
   it('rejects a metadata file whose checksum is malformed', async () => {
@@ -95,13 +95,13 @@ describe('fetchReleases GitHub fallback', () => {
     const releases = [
       {
         id: 4,
-        tag_name: 'veltis-pre-alpha-26.3-ddddddd',
-        name: 'Veltis 26.3 pre-alpha ddddddd',
+        tag_name: 'veltis-pre-alpha-26.4-ddddddd',
+        name: 'Veltis 26.4 pre-alpha ddddddd',
         body: '',
         prerelease: true,
         draft: false,
         published_at: '2026-10-10T15:00:00Z',
-        html_url: 'https://github.com/VeltisMC/Veltis/releases/tag/veltis-pre-alpha-26.3-ddddddd',
+        html_url: 'https://github.com/VeltisMC/Veltis/releases/tag/veltis-pre-alpha-26.4-ddddddd',
         assets: [],
       },
     ]
@@ -115,15 +115,15 @@ describe('fetchReleases GitHub fallback', () => {
     )
 
     const result = await fetchReleases()
-    expect(result.versions['26.3']?.builds).toEqual([])
+    expect(result.versions['26.4']?.builds).toEqual([])
   })
 
   it('never infers a channel that a release does not encode', async () => {
     const releases = [
       {
         id: 1,
-        tag_name: 'veltis-something-26.3-aaaaaaa',
-        name: 'Veltis 26.3 something aaaaaaa',
+        tag_name: 'veltis-something-26.4-aaaaaaa',
+        name: 'Veltis 26.4 something aaaaaaa',
         body: '',
         prerelease: true,
         draft: false,
@@ -132,9 +132,9 @@ describe('fetchReleases GitHub fallback', () => {
         assets: [
           {
             id: 1,
-            name: 'Veltis.26.3.something.aaaaaaa.jar',
+            name: 'Veltis.26.4.something.aaaaaaa.jar',
             browser_download_url:
-              'https://github.com/VeltisMC/Veltis/releases/download/x/Veltis.26.3.something.aaaaaaa.jar',
+              'https://github.com/VeltisMC/Veltis/releases/download/x/Veltis.26.4.something.aaaaaaa.jar',
             size: 1,
             created_at: '2026-10-10T12:00:00Z',
           },
@@ -142,8 +142,8 @@ describe('fetchReleases GitHub fallback', () => {
       },
       {
         id: 2,
-        tag_name: 'veltis-nightly-26.3-bbbbbbb',
-        name: 'Veltis 26.3 nightly bbbbbbb',
+        tag_name: 'veltis-nightly-26.4-bbbbbbb',
+        name: 'Veltis 26.4 nightly bbbbbbb',
         body: '',
         prerelease: true,
         draft: false,
@@ -152,9 +152,9 @@ describe('fetchReleases GitHub fallback', () => {
         assets: [
           {
             id: 2,
-            name: 'Veltis.26.3.nightly.bbbbbbb.jar',
+            name: 'Veltis.26.4.nightly.bbbbbbb.jar',
             browser_download_url:
-              'https://github.com/VeltisMC/Veltis/releases/download/n/Veltis.26.3.nightly.bbbbbbb.jar',
+              'https://github.com/VeltisMC/Veltis/releases/download/n/Veltis.26.4.nightly.bbbbbbb.jar',
             size: 1,
             created_at: '2026-10-10T13:00:00Z',
           },
@@ -162,8 +162,8 @@ describe('fetchReleases GitHub fallback', () => {
       },
       {
         id: 3,
-        tag_name: 'veltis-pre-alpha-26.3-ccccccc',
-        name: 'Veltis 26.3 pre-alpha ccccccc',
+        tag_name: 'veltis-pre-alpha-26.4-ccccccc',
+        name: 'Veltis 26.4 pre-alpha ccccccc',
         body: '',
         prerelease: true,
         draft: false,
@@ -172,9 +172,9 @@ describe('fetchReleases GitHub fallback', () => {
         assets: [
           {
             id: 3,
-            name: 'Veltis.26.3.pre-alpha.ccccccc.jar',
+            name: 'Veltis.26.4.pre-alpha.ccccccc.jar',
             browser_download_url:
-              'https://github.com/VeltisMC/Veltis/releases/download/p/Veltis.26.3.pre-alpha.ccccccc.jar',
+              'https://github.com/VeltisMC/Veltis/releases/download/p/Veltis.26.4.pre-alpha.ccccccc.jar',
             size: 1,
             created_at: '2026-10-10T14:00:00Z',
             digest: `sha256:${'c'.repeat(64)}`,
@@ -191,7 +191,7 @@ describe('fetchReleases GitHub fallback', () => {
       }),
     )
     const result = await fetchReleases()
-    const builds = result.versions['26.3']?.builds ?? []
+    const builds = result.versions['26.4']?.builds ?? []
     // Neither the unknown "something" build (prerelease, but no supported
     // channel in the name) nor the retired nightly build is offered; only the
     // explicitly-encoded pre-alpha release survives.
