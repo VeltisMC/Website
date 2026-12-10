@@ -19,8 +19,8 @@ const CHANNELS: readonly ReleaseChannel[] = RELEASE_CHANNEL_IDS
 /**
  * The published filename, parsed so a GitHub-release-only fallback can recover
  * the same facts the metadata file carries. Two spellings exist for one name:
- * the human `Veltis 26.3 pre-alpha aaa8824.jar`, and the form GitHub stores,
- * `Veltis.26.3.pre-alpha.aaa8824.jar` — GitHub normalizes every release asset
+ * the human `Veltis 26.4 pre-alpha aaa8824.jar`, and the form GitHub stores,
+ * `Veltis.26.4.pre-alpha.aaa8824.jar` — GitHub normalizes every release asset
  * name, so the releases API only ever returns the dotted one. `stable` is still
  * accepted: it is the legacy name for `release` and older builds published under
  * it must stay readable. `nightly` is not: it was never a supported channel.

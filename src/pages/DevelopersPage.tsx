@@ -49,7 +49,7 @@ export default function DevelopersPage() {
           <div className="p-4 rounded-lg bg-black/40 border border-white/5 space-y-1">
             <span className="text-[11px] font-mono text-amber-400 font-bold block">IN QUEUE</span>
             <h4 className="text-xs font-semibold text-white">Runtime Stabilization</h4>
-            <p className="text-[11px] text-slate-400">Minecraft 26.3 decompile integration and Java 25+ base.</p>
+            <p className="text-[11px] text-slate-400">Minecraft 26.4 decompile integration and Java 25+ base.</p>
           </div>
           <div className="p-4 rounded-lg bg-black/40 border border-white/5 space-y-1">
             <span className="text-[11px] font-mono text-sky-400 font-bold block">NEXT PHASE</span>

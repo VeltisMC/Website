@@ -6,13 +6,13 @@ import type { BuildInfo } from '../../types/release'
 function build(partial: Partial<BuildInfo> & { id: string; channel: BuildInfo['channel'] }): BuildInfo {
   return {
     version: '1.0.0-SNAPSHOT',
-    minecraftVersion: '26.3',
+    minecraftVersion: '26.4',
     publishedAt: '2026-10-10T12:00:00Z',
     commit: '3077e845f1cc04d4d7c9466406b4d76f3df12810',
     commitHash: '3077e84',
     commitMessage: 'build',
     downloadUrl: 'https://github.com/VeltisMC/Veltis/releases/download/tag/release.jar',
-    artifact: 'Veltis 26.3 release 3077e84.jar',
+    artifact: 'Veltis 26.4 release 3077e84.jar',
     javaRequirement: 'Java 25+',
     changes: [],
     isPrerelease: false,
@@ -25,13 +25,13 @@ const beta = build({
   id: 'b',
   channel: 'beta',
   downloadUrl: 'https://github.com/VeltisMC/Veltis/releases/download/tag/beta.jar',
-  artifact: 'Veltis 26.3 beta 3077e84.jar',
+  artifact: 'Veltis 26.4 beta 3077e84.jar',
   isPrerelease: true,
 })
 const preAlpha = build({
   id: 'p',
   channel: 'pre-alpha',
-  artifact: 'Veltis 26.3 pre-alpha 3077e84.jar',
+  artifact: 'Veltis 26.4 pre-alpha 3077e84.jar',
   isPrerelease: true,
 })
 
@@ -41,7 +41,7 @@ describe('DownloadHero', () => {
   it('points the primary action at the selected build’s real asset URL', () => {
     render(
       <DownloadHero
-        minecraftVersion="26.3"
+        minecraftVersion="26.4"
         primary={release}
         builds={[release]}
         hasRelease
@@ -59,7 +59,7 @@ describe('DownloadHero', () => {
   it('shows the channel name, not only its colour', () => {
     render(
       <DownloadHero
-        minecraftVersion="26.3"
+        minecraftVersion="26.4"
         primary={preAlpha}
         builds={[preAlpha]}
         hasRelease={false}

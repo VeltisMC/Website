@@ -11,8 +11,8 @@ export const siteConfig = {
   discord: 'https://discord.com/invite/239MkjVmZw',
   documentationUrl: '/docs',
   license: 'GPL-3.0',
-  defaultMinecraftVersion: '26.3',
-  supportedMinecraftVersions: ['26.3'],
+  defaultMinecraftVersion: '26.4',
+  supportedMinecraftVersions: ['26.4'],
   javaRequirement: 'Java 25+',
   releasesBasePath: '/releases',
 } as const

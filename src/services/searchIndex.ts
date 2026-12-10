@@ -17,7 +17,7 @@ export function getSearchIndex(): SearchResultItem[] {
     {
       id: 'page-downloads',
       title: 'Downloads & Releases',
-      description: 'Download the latest pre-alpha, alpha, beta, or release builds for Minecraft 26.3 and more.',
+      description: 'Download the latest pre-alpha, alpha, beta, or release builds for Minecraft 26.4 and more.',
       url: '/downloads',
       category: 'Pages',
       keywords: ['download', 'jar', 'releases', 'builds', 'pre-alpha', 'alpha', 'beta', 'release', 'sha256'],

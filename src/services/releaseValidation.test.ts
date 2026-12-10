@@ -14,7 +14,7 @@ const SHORT = '3077e84'
 
 /** Builds a valid payload for a channel; tests mutate one field at a time. */
 function payloadFor(channel: string, overrides: Partial<ReleasePayload> = {}): ReleasePayload {
-  const minecraftVersion = '26.3'
+  const minecraftVersion = '26.4'
   const artifact = releaseArtifactName(minecraftVersion, channel, SHORT)
   const assetName = githubAssetName(artifact)
   const tag = releaseTag(channel, minecraftVersion, SHORT)
@@ -59,20 +59,20 @@ function expectAccepted(result: ReturnType<typeof validate>): NormalizedRelease 
 
 describe('canonical filename rules', () => {
   it('folds the human title into the name GitHub stores', () => {
-    expect(githubAssetName('Veltis 26.3 pre-alpha 3077e84.jar')).toBe(
-      'Veltis.26.3.pre-alpha.3077e84.jar',
+    expect(githubAssetName('Veltis 26.4 pre-alpha 3077e84.jar')).toBe(
+      'Veltis.26.4.pre-alpha.3077e84.jar',
     )
   })
 
   it('collapses already-dotted input idempotently', () => {
-    expect(githubAssetName('Veltis.26.3.pre-alpha.3077e84.jar')).toBe(
-      'Veltis.26.3.pre-alpha.3077e84.jar',
+    expect(githubAssetName('Veltis.26.4.pre-alpha.3077e84.jar')).toBe(
+      'Veltis.26.4.pre-alpha.3077e84.jar',
     )
   })
 
   it('keeps hyphens inside a channel name intact when folding spaces', () => {
-    expect(githubAssetName('Veltis 26.3 release 3077e84.jar')).toBe(
-      'Veltis.26.3.release.3077e84.jar',
+    expect(githubAssetName('Veltis 26.4 release 3077e84.jar')).toBe(
+      'Veltis.26.4.release.3077e84.jar',
     )
   })
 })
@@ -81,7 +81,7 @@ describe('validateReleasePayload', () => {
   it('accepts a valid pre-alpha payload', () => {
     const value = expectAccepted(validate(payloadFor('pre-alpha')))
     expect(value.channel).toBe('pre-alpha')
-    expect(value.assetName).toBe('Veltis.26.3.pre-alpha.3077e84.jar')
+    expect(value.assetName).toBe('Veltis.26.4.pre-alpha.3077e84.jar')
     expect(value.minimumJavaVersion).toBe(25)
   })
 
@@ -89,7 +89,7 @@ describe('validateReleasePayload', () => {
     for (const channel of ['alpha', 'beta', 'release', 'stable']) {
       const value = expectAccepted(validate(payloadFor(channel)))
       expect(value.channel).toBe(channel)
-      expect(value.artifact).toBe(`Veltis 26.3 ${channel} ${SHORT}.jar`)
+      expect(value.artifact).toBe(`Veltis 26.4 ${channel} ${SHORT}.jar`)
     }
   })
 
@@ -100,13 +100,13 @@ describe('validateReleasePayload', () => {
 
   it('rejects the dotted-versus-spaced mismatch (assetName not GitHub form of artifact)', () => {
     const broken = payloadFor('pre-alpha')
-    broken.metadata!.assetName = 'Veltis 26.3 pre-alpha 3077e84.jar'
+    broken.metadata!.assetName = 'Veltis 26.4 pre-alpha 3077e84.jar'
     expectRejected(validate(broken), 'metadata.assetName')
   })
 
   it('rejects artifact and assetName that disagree', () => {
     const broken = payloadFor('pre-alpha')
-    broken.metadata!.assetName = 'Veltis.26.3.pre-alpha.deadbee.jar'
+    broken.metadata!.assetName = 'Veltis.26.4.pre-alpha.deadbee.jar'
     expectRejected(validate(broken), 'metadata.assetName')
   })
 
@@ -117,28 +117,28 @@ describe('validateReleasePayload', () => {
 
   it('rejects a URL for the wrong release tag', () => {
     const broken = payloadFor('pre-alpha', {
-      release: { downloadUrl: `https://github.com/${REPO}/releases/download/veltis-pre-alpha-26.3-deadbee/Veltis.26.3.pre-alpha.3077e84.jar` },
+      release: { downloadUrl: `https://github.com/${REPO}/releases/download/veltis-pre-alpha-26.4-deadbee/Veltis.26.4.pre-alpha.3077e84.jar` },
     })
     expectRejected(validate(broken), 'release.downloadUrl')
   })
 
   it('rejects a URL for the wrong repository', () => {
     const broken = payloadFor('pre-alpha', {
-      release: { downloadUrl: `https://github.com/SomeoneElse/Veltis/releases/download/${releaseTag('pre-alpha', '26.3', SHORT)}/Veltis.26.3.pre-alpha.3077e84.jar` },
+      release: { downloadUrl: `https://github.com/SomeoneElse/Veltis/releases/download/${releaseTag('pre-alpha', '26.4', SHORT)}/Veltis.26.4.pre-alpha.3077e84.jar` },
     })
     expectRejected(validate(broken), 'release.downloadUrl')
   })
 
   it('rejects a download URL whose asset does not match assetName', () => {
     const broken = payloadFor('pre-alpha', {
-      release: { downloadUrl: `https://github.com/${REPO}/releases/download/${releaseTag('pre-alpha', '26.3', SHORT)}/other.jar` },
+      release: { downloadUrl: `https://github.com/${REPO}/releases/download/${releaseTag('pre-alpha', '26.4', SHORT)}/other.jar` },
     })
     expectRejected(validate(broken), 'release.downloadUrl')
   })
 
   it('rejects a releaseUrl pointing at a different tag', () => {
     const broken = payloadFor('pre-alpha', {
-      release: { releaseUrl: `https://github.com/${REPO}/releases/tag/veltis-pre-alpha-26.3-deadbee` },
+      release: { releaseUrl: `https://github.com/${REPO}/releases/tag/veltis-pre-alpha-26.4-deadbee` },
     })
     expectRejected(validate(broken), 'release.releaseUrl')
   })
@@ -167,7 +167,7 @@ describe('validateReleasePayload', () => {
 
   it('rejects a non-constant distribution artifact', () => {
     expectRejected(
-      validate(payloadFor('pre-alpha', { metadata: { distributionArtifact: 'Veltis 26.3 pre-alpha 3077e84.jar' } })),
+      validate(payloadFor('pre-alpha', { metadata: { distributionArtifact: 'Veltis 26.4 pre-alpha 3077e84.jar' } })),
       'metadata.distributionArtifact',
     )
   })

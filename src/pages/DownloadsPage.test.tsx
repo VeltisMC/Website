@@ -13,13 +13,13 @@ const fetchReleasesMock = vi.mocked(fetchReleases)
 function build(partial: Partial<BuildInfo> & { id: string; channel: BuildInfo['channel'] }): BuildInfo {
   return {
     version: '1.0.0-SNAPSHOT',
-    minecraftVersion: '26.3',
+    minecraftVersion: '26.4',
     publishedAt: '2026-10-10T12:00:00Z',
     commit: '3077e845f1cc04d4d7c9466406b4d76f3df12810',
     commitHash: '3077e84',
     commitMessage: 'build',
     downloadUrl: 'https://github.com/VeltisMC/Veltis/releases/download/tag/release.jar',
-    artifact: 'Veltis 26.3 release 3077e84.jar',
+    artifact: 'Veltis 26.4 release 3077e84.jar',
     javaRequirement: 'Java 25+',
     changes: [],
     isPrerelease: false,
@@ -33,13 +33,13 @@ const beta = build({
   channel: 'beta',
   publishedAt: '2026-10-11T12:00:00Z',
   downloadUrl: 'https://github.com/VeltisMC/Veltis/releases/download/tag/beta.jar',
-  artifact: 'Veltis 26.3 beta 3077e84.jar',
+  artifact: 'Veltis 26.4 beta 3077e84.jar',
   isPrerelease: true,
 })
 
 function result(builds: BuildInfo[]) {
   return {
-    versions: { '26.3': { minecraftVersion: '26.3', builds } },
+    versions: { '26.4': { minecraftVersion: '26.4', builds } },
     isLiveGitHubData: false,
     sourceNote: 'Showing published Veltis release metadata.',
   }

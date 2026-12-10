@@ -10,13 +10,13 @@ import {
 function build(partial: Partial<BuildInfo> & { id: string; channel: BuildInfo['channel'] }): BuildInfo {
   return {
     version: '1.0.0-SNAPSHOT',
-    minecraftVersion: '26.3',
+    minecraftVersion: '26.4',
     publishedAt: '2026-10-10T12:00:00Z',
     commit: '3077e845f1cc04d4d7c9466406b4d76f3df12810',
     commitHash: '3077e84',
     commitMessage: 'build',
     downloadUrl: 'https://github.com/VeltisMC/Veltis/releases/download/tag/file.jar',
-    artifact: 'Veltis 26.3 pre-alpha 3077e84.jar',
+    artifact: 'Veltis 26.4 pre-alpha 3077e84.jar',
     javaRequirement: 'Java 25+',
     changes: [],
     isPrerelease: partial.channel !== 'release' && partial.channel !== 'stable',
