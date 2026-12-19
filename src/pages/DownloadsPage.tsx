@@ -1,16 +1,25 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { RefreshCw, Info, Terminal, ExternalLink } from 'lucide-react'
 import { siteConfig } from '../config/site'
 import { fetchReleases, type ReleaseFetchResult } from '../services/github'
 import type { BuildInfo, VersionReleases } from '../types/release'
 import { eligibleBuilds, hasOfficialRelease } from '../services/downloadSelection'
+import {
+  applyHistory,
+  compareVersions,
+  findHistoryEntry,
+  hydrateManifest,
+} from '../services/releaseCatalog'
 import VersionSelector from '../components/downloads/VersionSelector'
 import DownloadHero from '../components/downloads/DownloadHero'
 import BuildList from '../components/downloads/BuildList'
+import ReleaseHistory from '../components/downloads/ReleaseHistory'
 import CodeBlock from '../components/common/CodeBlock'
 
 export default function DownloadsPage() {
-  const [selectedVersion, setSelectedVersion] = useState<string>(siteConfig.defaultMinecraftVersion)
+  // null means "let the loaded data decide": the version chips are derived
+  // from the builds that actually exist, never from a hardcoded list.
+  const [selectedVersion, setSelectedVersion] = useState<string | null>(null)
   const [includeExperimental, setIncludeExperimental] = useState(false)
   const [selectedBuildId, setSelectedBuildId] = useState<string | null>(null)
   const [releasesData, setReleasesData] = useState<ReleaseFetchResult | null>(null)
@@ -18,14 +27,14 @@ export default function DownloadsPage() {
 
   const load = async () => {
     setLoading(true)
-    const result = await fetchReleases()
+    const result = await fetchReleases({ cache: true })
     setReleasesData(result)
     setLoading(false)
   }
 
   useEffect(() => {
     let active = true
-    fetchReleases().then((result) => {
+    fetchReleases({ cache: true }).then((result) => {
       if (active) {
         setReleasesData(result)
         setLoading(false)
@@ -36,17 +45,57 @@ export default function DownloadsPage() {
     }
   }, [])
 
-  const currentVersionData: VersionReleases | undefined = releasesData?.versions[selectedVersion]
+  // The version chips come from the data: every Minecraft version that has at
+  // least one build, newest first.
+  const versionOptions = useMemo(() => {
+    const withBuilds: VersionReleases[] = Object.values(releasesData?.versions ?? {}).filter(
+      (entry) => entry.builds.length > 0,
+    )
+    return withBuilds
+      .sort((a, b) => {
+        const newestA = Date.parse(a.builds[0].publishedAt)
+        const newestB = Date.parse(b.builds[0].publishedAt)
+        if (!Number.isNaN(newestA) && !Number.isNaN(newestB) && newestA !== newestB) {
+          return newestB - newestA
+        }
+        return compareVersions(b.minecraftVersion, a.minecraftVersion)
+      })
+      .map((entry) => entry.minecraftVersion)
+  }, [releasesData])
+
+  // The explicit pick wins only while it is still offered; otherwise the
+  // newest version with builds is used.
+  const effectiveVersion =
+    selectedVersion && versionOptions.includes(selectedVersion)
+      ? selectedVersion
+      : versionOptions[0]
+
+  const currentVersionData: VersionReleases | undefined = effectiveVersion
+    ? releasesData?.versions[effectiveVersion]
+    : undefined
   const allBuilds: BuildInfo[] = currentVersionData?.builds ?? []
   const eligible = eligibleBuilds(allBuilds, includeExperimental)
   const hasRelease = hasOfficialRelease(allBuilds)
+
+  // Re-attach the live history on every render so a manifest hydrated after
+  // the page loaded (eagerly or when a row is expanded) shows up immediately.
+  const enriched = applyHistory(eligible, releasesData?.history ?? [])
 
   // The user's explicit pick wins only while it is still eligible; otherwise the
   // newest eligible build is used. This is what keeps the button and the list
   // from ever disagreeing, and it never promotes an experimental build to the
   // primary action while experimental builds are hidden.
-  const primary =
-    eligible.find((b) => b.id === selectedBuildId) ?? eligible[0]
+  const primary = enriched.find((b) => b.id === selectedBuildId) ?? enriched[0]
+
+  // Loading a build's details may reveal a `manifest.json` the eager pass did
+  // not reach; fetch it then, and re-render with the hydrated history.
+  const handleBuildExpanded = async (build: BuildInfo) => {
+    if (!releasesData) return
+    const entry = findHistoryEntry(releasesData.history, build)
+    if (!entry || entry.manifestState !== 'unloaded') return
+    await hydrateManifest(entry, true)
+    setReleasesData((prev) => (prev ? { ...prev, history: [...prev.history] } : prev))
+  }
 
   const unavailableError =
     !loading && releasesData && allBuilds.length === 0
@@ -56,9 +105,11 @@ export default function DownloadsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
       <DownloadHero
-        minecraftVersion={primary?.minecraftVersion ?? (allBuilds.length > 0 ? selectedVersion : undefined)}
+        minecraftVersion={
+          primary?.minecraftVersion ?? (allBuilds.length > 0 ? effectiveVersion : undefined)
+        }
         primary={primary}
-        builds={eligible}
+        builds={enriched}
         hasRelease={hasRelease}
         includeExperimental={includeExperimental}
         loading={loading}
@@ -99,11 +150,11 @@ export default function DownloadsPage() {
         </div>
       )}
 
-      {/* Version selector, only meaningful when more than one is supported */}
-      {siteConfig.supportedMinecraftVersions.length > 1 && (
+      {/* Version selector, only when the data offers more than one version */}
+      {versionOptions.length > 1 && (
         <VersionSelector
-          versions={[...siteConfig.supportedMinecraftVersions]}
-          selectedVersion={selectedVersion}
+          versions={versionOptions}
+          selectedVersion={effectiveVersion ?? ''}
           onSelectVersion={(v) => {
             setSelectedVersion(v)
             setSelectedBuildId(null)
@@ -113,8 +164,13 @@ export default function DownloadsPage() {
 
       {!loading && (
         <>
-          {/* Archive for the currently selected channel set */}
-          <BuildList builds={eligible} />
+          {/* Archive for the currently selected version */}
+          <BuildList builds={enriched} onExpand={handleBuildExpanded} />
+
+          {/* Every GitHub release, including ones without a downloadable build */}
+          {releasesData && releasesData.history.length > 0 && (
+            <ReleaseHistory entries={releasesData.history} />
+          )}
         </>
       )}
 

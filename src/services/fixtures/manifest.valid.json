@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "project": "Veltis",
+  "release": {
+    "version": "1.0.0-SNAPSHOT",
+    "channel": "pre-alpha",
+    "tag": "veltis-pre-alpha-26.4.1-70bcb7d",
+    "name": "Veltis 26.4.1 pre-alpha 70bcb7d.jar",
+    "published_at": "2026-12-18T16:51:15Z",
+    "prerelease": true,
+    "commit": {
+      "sha": "70bcb7d86a1f3930dec492127f2eb81924ff2f94",
+      "short_sha": "70bcb7d"
+    }
+  },
+  "minecraft": {
+    "version": "26.4.1"
+  },
+  "runtime": {
+    "java": {
+      "minimum_version": 25,
+      "maximum_version": null,
+      "recommended_version": 26,
+      "vendor": "Any compatible Java implementation"
+    }
+  },
+  "build": {
+    "gradle_version": "9.5.1",
+    "build_jdk": "27.0.1.1+4-22",
+    "platform": "universal",
+    "build_number": "0",
+    "workflow_run_id": 0,
+    "workflow_run_attempt": 1
+  },
+  "artifacts": [
+    {
+      "name": "Veltis Server",
+      "filename": "Veltis.26.4.1.pre-alpha.70bcb7d.jar",
+      "type": "server",
+      "platform": "universal",
+      "architecture": "any",
+      "url": "https://github.com/VeltisMC/Veltis/releases/download/veltis-pre-alpha-26.4.1-70bcb7d/Veltis.26.4.1.pre-alpha.70bcb7d.jar",
+      "size": 858293,
+      "sha256": "e50a29d43a084711d95ab9f39e7d0e5bc74cf5f19ae308e4450e5097bf7e90e0"
+    }
+  ],
+  "source": {
+    "repository": "https://github.com/VeltisMC/Veltis",
+    "release_url": "https://github.com/VeltisMC/Veltis/releases/tag/veltis-pre-alpha-26.4.1-70bcb7d"
+  }
+}

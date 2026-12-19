@@ -40,6 +40,7 @@ const beta = build({
 function result(builds: BuildInfo[]) {
   return {
     versions: { '26.4': { minecraftVersion: '26.4', builds } },
+    history: [],
     isLiveGitHubData: false,
     sourceNote: 'Showing published Veltis release metadata.',
   }

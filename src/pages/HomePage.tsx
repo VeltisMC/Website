@@ -11,6 +11,7 @@ import {
   BookOpen,
 } from 'lucide-react'
 import { siteConfig } from '../config/site'
+import { canonicalChannel } from '../config/channels'
 import Badge from '../components/common/Badge'
 import DiscordIcon from '../components/common/DiscordIcon'
 import GithubIcon from '../components/common/GithubIcon'
@@ -21,15 +22,22 @@ export default function HomePage() {
   const [latestBuild, setLatestBuild] = useState<BuildInfo | null>(null)
 
   useEffect(() => {
-    fetchReleases().then((res) => {
-      const verObj = res.versions[siteConfig.defaultMinecraftVersion]
-      if (verObj && verObj.latestRelease) {
-        setLatestBuild(verObj.latestRelease)
-      } else if (verObj && verObj.builds.length > 0) {
-        setLatestBuild(verObj.builds[0])
-      }
+    fetchReleases({ cache: true }).then((res) => {
+      const all = Object.values(res.versions).flatMap((version) => version.builds)
+      if (all.length === 0) return
+      // Prefer the newest official release build, then the newest build of any
+      // channel — both derived from what has actually been published.
+      const newest = [...all].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+      setLatestBuild(
+        newest.find((build) => canonicalChannel(build.channel) === 'release') ?? newest[0],
+      )
     })
   }, [])
+
+  // The hero's runtime facts come from the newest published build when there
+  // is one; the site config is only the label shown before any build loads.
+  const javaText = latestBuild?.javaRequirement ?? siteConfig.javaRequirement
+  const minecraftLabel = latestBuild?.minecraftVersion ?? siteConfig.defaultMinecraftVersion
 
   return (
     <div className="space-y-24 py-12 sm:py-20">
@@ -39,7 +47,7 @@ export default function HomePage() {
           {/* Top Status Pill */}
           <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full border border-violet-500/30 bg-violet-950/20 text-xs font-mono text-violet-300">
             <span className="w-2 h-2 rounded-full bg-violet-400 animate-ping" />
-            <span>Minecraft {siteConfig.defaultMinecraftVersion} &bull; Java 25+ Runtime</span>
+            <span>Minecraft {minecraftLabel} &bull; {javaText} Runtime</span>
           </div>
 
           {/* Main Headline */}
@@ -120,7 +128,7 @@ export default function HomePage() {
             </div>
             <h3 className="text-lg font-bold text-white">Modern Runtime</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Runs on Java 25 with virtual threads for ancillary asynchronous work, so background tasks do not each hold a platform thread.
+              Runs on {javaText} with virtual threads for ancillary asynchronous work, so background tasks do not each hold a platform thread.
             </p>
           </div>
 
@@ -129,9 +137,9 @@ export default function HomePage() {
             <div className="p-2.5 w-fit rounded-lg bg-amber-500/10 text-amber-400">
               <Activity className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold text-white">Modern Java 25+</h3>
+            <h3 className="text-lg font-bold text-white">Modern {javaText}</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Runs on Java 25 and up, using the runtime&apos;s own memory management and virtual-thread support.
+              Runs on {javaText}, using the runtime&apos;s own memory management and virtual-thread support.
             </p>
           </div>
 

@@ -1,20 +1,28 @@
 import { useState } from 'react'
-import { Download, GitCommit, ChevronDown, ChevronUp, Check, Copy } from 'lucide-react'
+import { Download, GitCommit, ChevronDown, ChevronUp, Check, Copy, FileCode2 } from 'lucide-react'
 import type { BuildInfo } from '../../types/release'
 import { formatFileSize } from '../../utils/formatFileSize'
 import ChannelBadge from '../common/ChannelBadge'
 
 export interface BuildListProps {
   builds: BuildInfo[]
+  /**
+   * Called the first time a build's details are opened, so a release that
+   * publishes a `manifest.json` the eager pass did not reach can hydrate it
+   * on demand. Re-expanding an already-loaded build does not refetch.
+   */
+  onExpand?: (build: BuildInfo) => void
 }
 
-export default function BuildList({ builds }: BuildListProps) {
+export default function BuildList({ builds, onExpand }: BuildListProps) {
   const [expandedBuild, setExpandedBuild] = useState<string | null>(null)
   const [displayCount, setDisplayCount] = useState(10)
   const [copiedChecksum, setCopiedChecksum] = useState<string | null>(null)
 
-  const toggleExpand = (buildId: string) => {
-    setExpandedBuild(expandedBuild === buildId ? null : buildId)
+  const toggleExpand = (build: BuildInfo) => {
+    const opening = expandedBuild !== build.id
+    setExpandedBuild(opening ? build.id : null)
+    if (opening) onExpand?.(build)
   }
 
   const copyChecksum = async (checksum: string) => {
@@ -88,7 +96,7 @@ export default function BuildList({ builds }: BuildListProps) {
                 <div className="flex items-center space-x-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => toggleExpand(build.id)}
+                    onClick={() => toggleExpand(build)}
                     className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/5 text-xs flex items-center space-x-1"
                     aria-label="Inspect build details"
                   >
@@ -192,6 +200,71 @@ export default function BuildList({ builds }: BuildListProps) {
                       )}
                     </div>
                   </div>
+
+                  {/* The publisher's manifest: the facts CI verified and
+                      uploaded next to the JAR. Absent for releases published
+                      before the manifest pipeline existed — that absence is
+                      left visible rather than filled in. */}
+                  {build.manifest ? (
+                    <div className="space-y-1.5 pt-1">
+                      <span className="flex items-center space-x-1.5 text-slate-500 font-mono">
+                        <FileCode2 className="w-3.5 h-3.5" />
+                        <span>Release Manifest (schema v{build.manifest.schema_version})</span>
+                      </span>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-slate-300 font-mono">
+                        <span>Version {build.manifest.release.version}</span>
+                        <span>Minecraft {build.manifest.minecraft.version}</span>
+                        <span>
+                          Java {build.manifest.runtime.java.minimum_version}+
+                          {build.manifest.runtime.java.recommended_version !==
+                          build.manifest.runtime.java.minimum_version
+                            ? ` (recommended ${build.manifest.runtime.java.recommended_version})`
+                            : ''}
+                        </span>
+                        <span>
+                          Built with JDK {build.manifest.build.build_jdk} &middot; Gradle{' '}
+                          {build.manifest.build.gradle_version}
+                        </span>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {/* Every file the release publishes, not just the JAR. */}
+                  {build.assets && build.assets.length > 0 ? (
+                    <div className="space-y-1.5 pt-1">
+                      <span className="text-slate-500 font-mono block">
+                        Published files ({build.assets.length}):
+                      </span>
+                      <ul className="space-y-1.5">
+                        {build.assets.map((asset) => (
+                          <li key={asset.name} className="space-y-0.5">
+                            <div className="flex items-baseline justify-between gap-3">
+                              <a
+                                href={asset.url}
+                                className="text-violet-400 hover:underline font-mono break-all"
+                              >
+                                {asset.name}
+                              </a>
+                              <span className="text-slate-500 shrink-0">
+                                {formatFileSize(asset.size)}
+                              </span>
+                            </div>
+                            {asset.sha256 ? (
+                              <div className="text-[10px] text-slate-600 font-mono break-all">
+                                sha256:{asset.sha256}
+                              </div>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  <p className="text-[10px] leading-relaxed text-slate-600 pt-1">
+                    SHA-256 checksums are published so you can verify that a downloaded file
+                    matches what the publisher uploaded. A checksum alone is not proof of
+                    authenticity — download only from this GitHub release.
+                  </p>
                 </div>
               )}
             </div>

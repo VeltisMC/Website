@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import process from 'node:process'
 import { fetchReleases } from './github'
 
 function okResponse(json: unknown): Response {
@@ -199,5 +202,164 @@ describe('fetchReleases GitHub fallback', () => {
     expect(builds[0].channel).toBe('pre-alpha')
     // GitHub publishes the asset digest as `sha256:<hex>`; only the hex is kept.
     expect(builds[0].sha256).toBe('c'.repeat(64))
+  })
+})
+
+describe('fetchReleases history integration', () => {
+  const jarAsset = {
+    id: 1,
+    name: 'Veltis.26.4.stable.3077e84.jar',
+    browser_download_url:
+      'https://github.com/VeltisMC/Veltis/releases/download/veltis-stable-26.4-3077e84/Veltis.26.4.stable.3077e84.jar',
+    size: 100,
+    created_at: '2026-10-10T12:00:00Z',
+    digest: `sha256:${'a'.repeat(64)}`,
+  }
+
+  it('returns the full release history and attaches assets to channel-file builds', async () => {
+    const releases = [
+      {
+        id: 10,
+        tag_name: 'veltis-stable-26.4-3077e84',
+        name: 'Veltis 26.4 stable 3077e84',
+        body: 'A build.',
+        prerelease: false,
+        draft: false,
+        published_at: '2026-10-10T12:00:00Z',
+        html_url: 'https://github.com/VeltisMC/Veltis/releases/tag/veltis-stable-26.4-3077e84',
+        assets: [
+          jarAsset,
+          {
+            id: 2,
+            name: 'manifest.json',
+            browser_download_url:
+              'https://github.com/VeltisMC/Veltis/releases/download/veltis-stable-26.4-3077e84/manifest.json',
+            size: 2048,
+            created_at: '2026-10-10T12:00:00Z',
+            digest: null,
+          },
+        ],
+      },
+      {
+        // A release with no downloadable build: it belongs in the history,
+        // with its unknown facts left unknown.
+        id: 9,
+        tag_name: 'resource-test',
+        name: '',
+        body: '',
+        prerelease: false,
+        draft: false,
+        published_at: '2026-10-09T12:00:00Z',
+        html_url: 'https://github.com/VeltisMC/Veltis/releases/tag/resource-test',
+        assets: [],
+      },
+      {
+        // Drafts are never shown, on any page.
+        id: 8,
+        tag_name: 'draft-release',
+        name: 'Draft',
+        body: '',
+        prerelease: false,
+        draft: true,
+        published_at: '2026-10-11T12:00:00Z',
+        html_url: 'https://github.com/VeltisMC/Veltis/releases/tag/draft-release',
+        assets: [],
+      },
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/stable.json')) return okResponse(stableFile)
+        if (url.startsWith('/api/releases')) return okResponse(releases)
+        // The manifest for this legacy tag would fail the schema (its tag
+        // predates the manifest pipeline), so the hydration is refused.
+        if (url.startsWith('/api/manifest')) return notFound()
+        return notFound()
+      }),
+    )
+
+    const result = await fetchReleases()
+    expect(result.history.map((entry) => entry.tag)).toEqual([
+      'veltis-stable-26.4-3077e84',
+      'resource-test',
+    ])
+
+    const junk = result.history[1]
+    expect(junk.channel).toBeUndefined()
+    expect(junk.minecraftVersion).toBeUndefined()
+    expect(junk.manifestState).toBe('unavailable')
+
+    const build = result.versions['26.4']?.builds?.[0]
+    expect(build).toBeDefined()
+    // The build carries every file the release published, not only the JAR…
+    expect(build?.assets?.map((entry) => entry.name)).toEqual([
+      'Veltis.26.4.stable.3077e84.jar',
+      'manifest.json',
+    ])
+    // …and the channel file's own checksum is untouched.
+    expect(build?.sha256).toBe('a'.repeat(64))
+    expect(result.sourceNote).toBe('Showing published Veltis release metadata.')
+  })
+
+  it('hydrates a published manifest onto the matching build', async () => {
+    const tag = 'veltis-pre-alpha-26.4.1-70bcb7d'
+    const manifest = JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), 'src', 'services', 'fixtures', 'manifest.valid.json'),
+        'utf8',
+      ),
+    ) as Record<string, unknown>
+    const releases = [
+      {
+        id: 11,
+        tag_name: tag,
+        name: 'Veltis 26.4.1 pre-alpha 70bcb7d',
+        body: 'Build with a manifest.',
+        prerelease: true,
+        draft: false,
+        published_at: '2026-12-18T16:51:15Z',
+        html_url: `https://github.com/VeltisMC/Veltis/releases/tag/${tag}`,
+        assets: [
+          {
+            id: 1,
+            name: 'Veltis.26.4.1.pre-alpha.70bcb7d.jar',
+            browser_download_url: `https://github.com/VeltisMC/Veltis/releases/download/${tag}/Veltis.26.4.1.pre-alpha.70bcb7d.jar`,
+            size: 858293,
+            created_at: '2026-12-18T16:51:15Z',
+            digest: `sha256:${'e'.repeat(64)}`,
+          },
+          {
+            id: 2,
+            name: 'manifest.json',
+            browser_download_url: `https://github.com/VeltisMC/Veltis/releases/download/${tag}/manifest.json`,
+            size: 2048,
+            created_at: '2026-12-18T16:51:15Z',
+            digest: null,
+          },
+        ],
+      },
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.startsWith('/api/manifest')) return okResponse(manifest)
+        if (url.startsWith('/api/releases')) return okResponse(releases)
+        if (url.startsWith('https://api.github.com/')) return okResponse(releases)
+        return notFound()
+      }),
+    )
+
+    const result = await fetchReleases()
+    const build = result.versions['26.4.1']?.builds?.[0]
+    expect(build).toBeDefined()
+    expect(build?.manifest?.schema_version).toBe(1)
+    // The full commit SHA and the Minecraft version come from the manifest;
+    // the GitHub-only fallback would have had only the short id.
+    expect(build?.commit).toBe('70bcb7d86a1f3930dec492127f2eb81924ff2f94')
+    expect(build?.minecraftVersion).toBe('26.4.1')
+    expect(build?.channel).toBe('pre-alpha')
+    expect(result.history[0].manifestState).toBe('loaded')
   })
 })

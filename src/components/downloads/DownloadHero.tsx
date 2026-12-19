@@ -134,6 +134,53 @@ export default function DownloadHero({
               </span>
               <span className="text-slate-500">{primary.javaRequirement}</span>
               {primary.size ? <span>{formatFileSize(primary.size)}</span> : null}
+              <a href="/changelog" className="text-violet-400 hover:underline">
+                View changelog
+              </a>
+            </div>
+          ) : null}
+
+          {/* The publisher's manifest, once this release's manifest.json has
+              been fetched and validated. Every line comes from that document;
+              releases published before the manifest pipeline simply show
+              nothing here. */}
+          {primary?.manifest ? (
+            <div className="max-w-2xl rounded-lg border border-brand-border bg-[#0d0f17]/80 p-4 space-y-2 text-xs font-mono">
+              <div className="flex items-center justify-between text-slate-500 uppercase tracking-wider">
+                <span className="flex items-center space-x-1.5">
+                  <Info className="w-3.5 h-3.5 text-violet-400" />
+                  <span>Release Manifest</span>
+                </span>
+                <span>schema v{primary.manifest.schema_version}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-slate-300">
+                <span>Version {primary.manifest.release.version}</span>
+                <span>Minecraft {primary.manifest.minecraft.version}</span>
+                <span>
+                  Java {primary.manifest.runtime.java.minimum_version}+
+                  {primary.manifest.runtime.java.recommended_version !==
+                  primary.manifest.runtime.java.minimum_version
+                    ? ` (recommended ${primary.manifest.runtime.java.recommended_version})`
+                    : ''}
+                </span>
+                <span>
+                  Built with JDK {primary.manifest.build.build_jdk} &middot; Gradle{' '}
+                  {primary.manifest.build.gradle_version}
+                </span>
+                <span className="break-all">{primary.artifact}</span>
+                {primary.releaseUrl ? (
+                  <a
+                    href={primary.releaseUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-violet-400 hover:underline"
+                  >
+                    Published by CI &middot; view release
+                  </a>
+                ) : (
+                  <span className="text-slate-500">Published by the Veltis release pipeline</span>
+                )}
+              </div>
             </div>
           ) : null}
         </div>
