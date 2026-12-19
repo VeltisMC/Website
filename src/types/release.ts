@@ -8,6 +8,66 @@
  */
 export type { ReleaseChannel } from '../config/channels'
 import type { ReleaseChannel } from '../config/channels'
+import type { Manifest } from './manifest'
+
+/** One downloadable file published on a GitHub Release. */
+export interface ReleaseAsset {
+  /** The asset filename exactly as GitHub stores it. */
+  name: string
+  /** HTTPS download URL on the release that published it. */
+  url: string
+  size: number
+  /** SHA-256 hex, from the publisher's `digest` or the release manifest. */
+  sha256?: string
+}
+
+/**
+ * How far the site has got with a release's `manifest.json`:
+ * `unavailable` — the release publishes no manifest (every pre-manifest
+ * release, forever, for releases published before this pipeline existed);
+ * `unloaded` — a manifest asset exists but has not been fetched yet;
+ * `loading` / `loaded` / `failed` — hydration in progress, done, or refused
+ * (network error or a manifest that failed validation).
+ */
+export type ManifestLoadState = 'unavailable' | 'unloaded' | 'loading' | 'loaded' | 'failed'
+
+/**
+ * One GitHub Release as history: every non-draft release, newest first,
+ * including releases with no downloadable build at all. Facts the release does
+ * not publish stay `undefined` and are displayed as unavailable — they are
+ * never inferred from a tag, a name or a timestamp.
+ */
+export interface ReleaseHistoryEntry {
+  /** The GitHub release id, as a string. */
+  id: string
+  tag: string
+  /** The release title; falls back to the tag when GitHub shows no name. */
+  name: string
+  /** The release page URL. */
+  url: string
+  /** ISO-8601 publication time, or `''` when GitHub reports none. */
+  publishedAt: string
+  prerelease: boolean
+  /** The release channel, only when a JAR asset name or manifest states it. */
+  channel?: ReleaseChannel
+  /** Minecraft version, only when a JAR asset name or manifest states it. */
+  minecraftVersion?: string
+  /** The Veltis software version, only from a hydrated manifest. */
+  version?: string
+  /** Full commit SHA, only from a hydrated manifest. */
+  commitSha?: string
+  /** Short commit id, from a JAR asset name or a hydrated manifest. */
+  commitShort?: string
+  /** The raw release body. Rendered as plain text lines, never as HTML. */
+  description: string
+  /** Every asset the release publishes, in GitHub's order. */
+  assets: ReleaseAsset[]
+  /** Download URL of this release's `manifest.json`, when it publishes one. */
+  manifestAssetUrl?: string
+  manifestState: ManifestLoadState
+  /** The validated manifest, once hydration succeeded. */
+  manifest?: Manifest
+}
 
 export interface BuildInfo {
   /** Unique per build. The source revision identifies it, so it is stable. */
@@ -36,6 +96,14 @@ export interface BuildInfo {
   javaRequirement: string
   changes: string[]
   isPrerelease: boolean
+  /** Every asset published on the release, when the releases API showed it. */
+  assets?: ReleaseAsset[]
+  /**
+   * The release's validated `manifest.json`, once it has been fetched. Absent
+   * for releases published before the manifest pipeline existed — the absence
+   * is shown honestly rather than filled in.
+   */
+  manifest?: Manifest
 }
 
 export interface VersionReleases {

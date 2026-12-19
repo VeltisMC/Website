@@ -50,6 +50,47 @@ fallback uses each asset's published `digest` instead. Both are optional — a
 build published before this field existed simply shows no checksum rather than a
 fabricated one — and the build details show it with a copy action.
 
+---
+
+## Release Manifest Consumption
+
+Starting with the manifest pipeline in `VeltisMC/Veltis`, every GitHub Release
+also publishes a `manifest.json` (schema_version 1) describing that exact
+release: version, channel, commit, Minecraft version, runtime Java requirements,
+build facts, and every artifact with its URL, size and SHA-256. The website
+consumes it as follows:
+
+- **`src/services/manifestSchema.ts`** validates every manifest against the
+  same rules the publisher's CI enforces (mirroring
+  `.github/scripts/generate-release-manifest.sh`). A manifest that fails any
+  rule is never rendered or merged.
+- **`src/services/releaseCatalog.ts`** builds the full release history from
+  the paginated releases list (newest first, timestamps primary and a
+  version-aware fallback), hydrates each release's `manifest.json` — eagerly
+  for the newest releases, lazily when a build's details are expanded — and
+  merges the proven facts onto the download page's builds. The channel a
+  channel file published is never rewritten.
+- **`/api/manifest`** and **`/api/releases`** (Vercel functions in `api/`)
+  fetch GitHub server-side with edge caching (`s-maxage=300,
+  stale-while-revalidate`), because browsers cannot fetch release assets
+  directly (no CORS) and the unauthenticated API budget is small. An optional
+  server-side `GITHUB_TOKEN` raises the rate limit; it is never exposed to the
+  browser.
+- **Caching and failure handling:** the client keeps the last known good
+  catalog in memory and `sessionStorage` (fresh for 5 minutes, usable as a
+  stale fallback for 24 hours), sends conditional requests (ETag) on the
+  direct GitHub path, and states plainly when it is serving cached data.
+  Releases published before the manifest pipeline simply have no manifest —
+  the site shows that absence instead of filling it in.
+- **The stable endpoint** `https://github.com/VeltisMC/Veltis/releases/latest/download/manifest.json`
+  tracks only stable releases; the website never shows it as a prerelease and
+  the channels never cross-contaminate. The Veltis CI verifies this endpoint on
+  every release-channel publish (see `docs/release-manifest.md` there).
+
+No database or backend beyond these two serverless functions is required, and
+nothing in the release metadata is hardcoded in components: versions, Java
+requirements and artifact lists all come from the published data.
+
 ### Required setup
 
 - `main` must be a protected branch with a required status check named `CI`
@@ -79,6 +120,10 @@ npm run dev
 ```
 
 Visit `http://localhost:5173` in your browser.
+
+The release-data functions in `api/` run locally under `vercel dev` (default
+port 3000); the Vite dev server proxies `/api/*` to them. Without them the
+site still works — the client falls back to the public GitHub API directly.
 
 ---
 

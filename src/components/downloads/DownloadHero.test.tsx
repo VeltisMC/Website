@@ -1,7 +1,18 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import process from 'node:process'
 import DownloadHero from './DownloadHero'
 import type { BuildInfo } from '../../types/release'
+import type { Manifest } from '../../types/manifest'
+
+const manifest = JSON.parse(
+  readFileSync(
+    resolve(process.cwd(), 'src', 'services', 'fixtures', 'manifest.valid.json'),
+    'utf8',
+  ),
+) as Manifest
 
 function build(partial: Partial<BuildInfo> & { id: string; channel: BuildInfo['channel'] }): BuildInfo {
   return {
@@ -156,5 +167,60 @@ describe('DownloadHero', () => {
     expect(options).toHaveLength(2)
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Beta build/i }))
     expect(onSelectBuild).toHaveBeenCalledWith(beta.id)
+  })
+
+  it('shows the publisher manifest facts when the build carries one', () => {
+    const withManifest = { ...release, manifest }
+    render(
+      <DownloadHero
+        minecraftVersion="26.4.1"
+        primary={withManifest}
+        builds={[withManifest]}
+        hasRelease
+        includeExperimental={false}
+        loading={false}
+        onToggleExperimental={noop}
+        onSelectBuild={noop}
+        onRetry={noop}
+      />,
+    )
+    expect(screen.getByText('Release Manifest')).toBeInTheDocument()
+    expect(screen.getByText('schema v1')).toBeInTheDocument()
+    expect(screen.getByText('Version 1.0.0-SNAPSHOT')).toBeInTheDocument()
+    expect(screen.getByText('Minecraft 26.4.1')).toBeInTheDocument()
+    expect(screen.getByText(/Built with JDK/)).toBeInTheDocument()
+  })
+
+  it('offers a changelog link only when a build is offered', () => {
+    const { unmount } = render(
+      <DownloadHero
+        primary={release}
+        builds={[release]}
+        hasRelease
+        includeExperimental={false}
+        loading={false}
+        onToggleExperimental={noop}
+        onSelectBuild={noop}
+        onRetry={noop}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'View changelog' })).toHaveAttribute(
+      'href',
+      '/changelog',
+    )
+    unmount()
+
+    render(
+      <DownloadHero
+        builds={[]}
+        hasRelease={false}
+        includeExperimental={false}
+        loading={false}
+        onToggleExperimental={noop}
+        onSelectBuild={noop}
+        onRetry={noop}
+      />,
+    )
+    expect(screen.queryByRole('link', { name: 'View changelog' })).toBeNull()
   })
 })

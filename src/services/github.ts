@@ -4,6 +4,7 @@ import type {
   ChannelReleaseFile,
   GitHubRelease,
   ReleaseChannel,
+  ReleaseHistoryEntry,
   VersionReleases,
 } from '../types/release'
 import { siteConfig } from '../config/site'
@@ -13,38 +14,43 @@ import {
   isReleaseChannel,
 } from '../config/channels'
 import { githubAssetName } from './releaseValidation'
+import {
+  ARTIFACT_PATTERN,
+  TAG_PATTERN,
+  applyHistory,
+  buildHistory,
+  digestSha256,
+  hydrateManifests,
+  loadGitHubReleases,
+  type ReleaseLoadFailure,
+} from './releaseCatalog'
 
 const CHANNELS: readonly ReleaseChannel[] = RELEASE_CHANNEL_IDS
 
-/**
- * The published filename, parsed so a GitHub-release-only fallback can recover
- * the same facts the metadata file carries. Two spellings exist for one name:
- * the human `Veltis 26.4 pre-alpha aaa8824.jar`, and the form GitHub stores,
- * `Veltis.26.4.pre-alpha.aaa8824.jar` — GitHub normalizes every release asset
- * name, so the releases API only ever returns the dotted one. `stable` is still
- * accepted: it is the legacy name for `release` and older builds published under
- * it must stay readable. `nightly` is not: it was never a supported channel.
- */
-const ARTIFACT_PATTERN =
-  /^Veltis[ .](.+?)[ .](pre-alpha|alpha|beta|release|stable)[ .]([0-9a-f]{7})\.jar$/
-
-/** The release tag CI writes: `veltis-<channel>-<minecraft>-<sha>`. */
-const TAG_PATTERN = /^veltis-(pre-alpha|alpha|beta|release|stable)-(.+)-([0-9a-f]{7})$/
-
 export interface ReleaseFetchResult {
   versions: Record<string, VersionReleases>
+  /**
+   * Every non-draft GitHub release, newest first — including releases that
+   * publish no downloadable build. Entries carry only facts the release itself
+   * states; everything else stays undefined and renders as unavailable.
+   */
+  history: ReleaseHistoryEntry[]
   isLiveGitHubData: boolean
   sourceNote: string
 }
 
-function commitUrl(commit: string): string {
-  return `https://github.com/${siteConfig.githubRepo}/commit/${commit}`
+export interface FetchReleasesOptions {
+  /**
+   * Use the release cache: a fresh value is served without refetching, and a
+   * network failure falls back to the last known good catalog (with a source
+   * note that says so). Defaults to false so every caller that does not opt in
+   * gets a plain network fetch; the pages pass true.
+   */
+  cache?: boolean
 }
 
-/** Extracts the hex digest from GitHub's `sha256:<hex>` asset digest. */
-function digestSha256(digest: string | null | undefined): string | undefined {
-  const match = /^sha256:([0-9a-f]{64})$/.exec(digest ?? '')
-  return match ? match[1] : undefined
+function commitUrl(commit: string): string {
+  return `https://github.com/${siteConfig.githubRepo}/commit/${commit}`
 }
 
 /** Turns one channel-metadata entry into the shape the download UI renders. */
@@ -222,66 +228,76 @@ function parseGitHubRelease(release: GitHubRelease): BuildInfo | null {
   }
 }
 
-async function fetchFromGitHub(): Promise<ReleaseFetchResult> {
-  try {
-    const res = await fetch(`https://api.github.com/repos/${siteConfig.githubRepo}/releases`, {
-      headers: { Accept: 'application/vnd.github+json' },
-    })
-    if (!res.ok) {
-      return {
-        versions: groupBuildsByVersion([]),
-        isLiveGitHubData: false,
-        sourceNote: `GitHub API returned ${res.status} (${res.statusText}). No published release metadata yet.`,
-      }
-    }
-
-    const releases: GitHubRelease[] = await res.json()
-    const builds = Array.isArray(releases)
-      ? releases
-          .map(parseGitHubRelease)
-          .filter((b): b is BuildInfo => b !== null)
-      : []
-
-    if (builds.length === 0) {
-      return {
-        versions: groupBuildsByVersion([]),
-        isLiveGitHubData: false,
-        sourceNote:
-          releases.length > 0
-            ? 'No supported downloadable JAR releases were found.'
-            : 'No releases found yet. Published builds will appear here.',
-      }
-    }
-
-    return {
-      versions: groupBuildsByVersion(builds),
-      isLiveGitHubData: true,
-      sourceNote: 'Showing releases published on GitHub.',
-    }
-  } catch {
-    return {
-      versions: groupBuildsByVersion([]),
-      isLiveGitHubData: false,
-      sourceNote: 'Could not reach GitHub. No published release metadata is available.',
-    }
+function failureNote(failure: ReleaseLoadFailure | null): string {
+  if (failure && failure.kind === 'http') {
+    return `GitHub API returned ${failure.status} (${failure.statusText}). No published release metadata yet.`
   }
+  return 'Could not reach GitHub. No published release metadata is available.'
 }
 
 /**
- * Resolves the release catalog, preferring the authoritative per-channel
- * metadata (written by this repository's sync workflow) over live GitHub
- * Releases, and falling back to an empty — never fabricated — catalog.
+ * Resolves the release catalog: the authoritative per-channel metadata (written
+ * by this repository's sync workflow) for the downloadable builds, the full
+ * GitHub release list for the history, and an empty — never fabricated —
+ * catalog when neither is reachable.
  */
-export async function fetchReleases(): Promise<ReleaseFetchResult> {
-  const published = await fetchPublishedReleases()
+export async function fetchReleases(
+  options: FetchReleasesOptions = {},
+): Promise<ReleaseFetchResult> {
+  const useCache = options.cache === true
+
+  const [{ loaded, failure }, published] = await Promise.all([
+    loadGitHubReleases(useCache),
+    fetchPublishedReleases(),
+  ])
+
+  const history = loaded ? buildHistory(loaded.releases) : []
+  if (history.some((entry) => entry.manifestState === 'unloaded')) {
+    await hydrateManifests(history, useCache)
+  }
+
   if (published) {
     return {
-      versions: groupBuildsByVersion(published),
+      versions: groupBuildsByVersion(applyHistory(published, history)),
+      history,
       isLiveGitHubData: false,
       sourceNote: 'Showing published Veltis release metadata.',
     }
   }
-  return fetchFromGitHub()
+
+  if (loaded) {
+    const builds = loaded.releases
+      .map(parseGitHubRelease)
+      .filter((build): build is BuildInfo => build !== null)
+    const versions = groupBuildsByVersion(applyHistory(builds, history))
+
+    const baseNote =
+      builds.length > 0
+        ? 'Showing releases published on GitHub.'
+        : loaded.releases.length > 0
+          ? 'No supported downloadable JAR releases were found.'
+          : 'No releases found yet. Published builds will appear here.'
+    const staleNote =
+      loaded.source === 'stale'
+        ? ` GitHub is unreachable; showing the catalog cached at ${
+            loaded.storedAt ? new Date(loaded.storedAt).toISOString() : 'an unknown time'
+          }.`
+        : ''
+
+    return {
+      versions,
+      history,
+      isLiveGitHubData: loaded.source === 'proxy' || loaded.source === 'direct',
+      sourceNote: baseNote + staleNote,
+    }
+  }
+
+  return {
+    versions: groupBuildsByVersion([]),
+    history: [],
+    isLiveGitHubData: false,
+    sourceNote: failureNote(failure),
+  }
 }
 
 function groupBuildsByVersion(builds: BuildInfo[]): Record<string, VersionReleases> {
